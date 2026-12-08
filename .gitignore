@@ -1,0 +1,140 @@
+
+# ==========================================
+# .NET / C#
+# ==========================================
+
+# Build outputs
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+artifacts/
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.rsuser
+*.sln.ide
+
+# Visual Studio Code
+.vscode/
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+# JetBrains Rider / ReSharper
+.idea/
+*.sln.iml
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.DotSettings.user
+
+# ==========================================
+# NuGet
+# ==========================================
+
+*.nupkg
+*.snupkg
+.nuget/
+packages/
+!packages/build/
+
+# ==========================================
+# ASP.NET Core / Blazor
+# ==========================================
+
+# Generated files
+wwwroot/_framework/
+wwwroot/_content/
+wwwroot/lib/
+
+# Blazor WebAssembly build outputs
+wwwroot/service-worker-assets.js
+
+# ASP.NET Core generated files
+scaffolding/
+
+# ==========================================
+# Logs and temporary files
+# ==========================================
+
+*.log
+logs/
+[Ll]ogs/
+*.tmp
+*.temp
+*.bak
+*.cache
+
+# ==========================================
+# Database
+# ==========================================
+
+*.db
+*.sqlite
+*.sqlite3
+*.mdf
+*.ldf
+
+# ==========================================
+# Secrets and local configuration
+# ==========================================
+
+appsettings.Development.local.json
+appsettings.*.local.json
+secrets.json
+secrets/
+.env
+.env.*
+!.env.example
+
+# User secrets
+secrets.json
+
+# ==========================================
+# OS generated files
+# ==========================================
+
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+
+# ==========================================
+# Publish / Deployment
+# ==========================================
+
+publish/
+[Pp]ublish/
+*.publishsettings
+*.azurePubxml
+*.pubxml.user
+
+# ==========================================
+# Test results / Coverage
+# ==========================================
+
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.coverage
+*.coveragexml
+coverage/
+coverage-report/
+
+# ==========================================
+# Miscellaneous
+# ==========================================
+
+*.pidb
+*.svclog
+*.pdb
+*.opendb
+*.VC.db
