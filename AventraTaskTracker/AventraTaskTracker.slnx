@@ -1,1 +1,6 @@
-<Solution />
+<Solution>
+  <Project Path="src/TaskTracker.Web/TaskTracker.Web.csproj" />
+  <Project Path="TaskTracker.Api/TaskTracker.Api.csproj" />
+  <Project Path="TaskTracker.Domain/TaskTracker.Domain.csproj" />
+  <Project Path="TaskTracker.Infrastructure/TaskTracker.Infrastructure.csproj" />
+</Solution>
