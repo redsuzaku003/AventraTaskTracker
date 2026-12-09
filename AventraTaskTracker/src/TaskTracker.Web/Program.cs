@@ -1,10 +1,20 @@
 using TaskTracker.Web.Components;
+using TaskTracker.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+//AW: Register API client and auth service
+var apiBaseUrl = builder.Configuration["ApiBaseUrl"]
+    ?? throw new InvalidOperationException("ApiBaseUrl is not configured.");
+
+builder.Services.AddHttpClient("TaskTrackerApi", client =>
+    client.BaseAddress = new Uri(apiBaseUrl));
+
+builder.Services.AddScoped<AuthService>();
 
 var app = builder.Build();
 

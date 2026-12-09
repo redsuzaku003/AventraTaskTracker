@@ -1,0 +1,81 @@
+﻿@page "/"
+@page "/login"
+@layout TaskTracker.Web.Components.Layout.LoginLayout
+@using System.ComponentModel.DataAnnotations
+@using TaskTracker.Web.Services
+@inject AuthService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Login</PageTitle>
+
+<h1>Log in</h1>
+
+<EditForm Model="_model" OnValidSubmit="LoginAsync">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label for="username" class="form-label">Username</label>
+        <InputText id="username" class="form-control"
+                   @bind-Value="_model.UserName" autocomplete="username" />
+    </div>
+
+    <div class="mb-3">
+        <label for="password" class="form-label">Password</label>
+        <InputText id="password" type="password" class="form-control"
+                   @bind-Value="_model.Password" autocomplete="current-password" />
+    </div>
+
+    <button class="btn btn-primary" type="submit" disabled="@_submitting">
+        @(_submitting ? "Logging in..." : "Log in")
+    </button>
+</EditForm>
+
+@if (_error is not null)
+{
+    <p class="text-danger mt-3" role="alert">@_error</p>
+}
+@if (_loggedIn)
+{
+    <p class="text-success mt-3">Login successful.</p>
+}
+
+@code {
+    private readonly LoginModel _model = new();
+    private bool _submitting;
+    private bool _loggedIn;
+    private string? _error;
+
+    private async Task LoginAsync()
+    {
+        _submitting = true;
+        _error = null;
+        _loggedIn = false;
+
+        try
+        {
+            _error = await Auth.LoginAsync(_model.UserName, _model.Password);
+            _loggedIn = _error is null;
+
+            if (_loggedIn)
+                Navigation.NavigateTo("/home");
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Could not reach the API. Check that it is running and ApiBaseUrl is correct.";
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private sealed class LoginModel
+    {
+        [Required]
+        public string UserName { get; set; } = "";
+
+        [Required]
+        public string Password { get; set; } = "";
+    }
+}
