@@ -1,12 +1,13 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using TaskTracker.Infrastructure.Data;
-using TaskTracker.Infrastructure.Identity;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 using System.Security.Claims;
 using System.Text;
-using Microsoft.OpenApi.Models;
+using TaskTracker.Api.Services;
+using TaskTracker.Infrastructure.Data;
+using TaskTracker.Infrastructure.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,7 +15,8 @@ var key = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Jwt:Key is not configured.");
 
 // Add services to the container.
-builder.Services.AddControllers();
+builder
+    .Services.AddControllers();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -73,6 +75,9 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+
+// AW: Register services
+builder.Services.AddScoped<IProjectService, ProjectService>();
 
 var app = builder.Build();
 
