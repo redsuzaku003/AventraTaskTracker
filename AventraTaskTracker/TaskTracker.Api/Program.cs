@@ -78,6 +78,7 @@ builder.Services.AddAuthorization();
 
 // AW: Register services
 builder.Services.AddScoped<IProjectService, ProjectService>();
+builder.Services.AddScoped<ITaskItemService, TaskItemService>();
 
 var app = builder.Build();
 
