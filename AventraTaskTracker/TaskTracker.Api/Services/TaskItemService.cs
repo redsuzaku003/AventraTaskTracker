@@ -32,6 +32,10 @@ namespace TaskTracker.Api.Services
             CancellationToken cancellationToken);
 
         Task<bool> DeleteAsync(int id, CancellationToken cancellationToken);
+
+        Task<bool> IsAssignedUserValidAsync(
+            int? userId,
+            CancellationToken cancellationToken);
     }
 
     public class TaskItemService : ITaskItemService
@@ -80,10 +84,13 @@ namespace TaskTracker.Api.Services
             if (!projectExists)
                 return null;
 
-            var userExists = await _db.Users.AnyAsync(u => u.Id == assignedUserId, cancellationToken);
+            if (assignedUserId is not null)
+            {
+                var userExists = await _db.Users.AnyAsync(u => u.Id == assignedUserId, cancellationToken);
 
-            if (!userExists)
-                return null;
+                if (!userExists)
+                    return null;
+            }
 
             var task = new TaskItem
             {
@@ -112,10 +119,13 @@ namespace TaskTracker.Api.Services
             if (task is null)
                 return null;
 
-            var userExists = await _db.Users.AnyAsync(u => u.Id == assignedUserId, cancellationToken);
+            if (assignedUserId is not null)
+            {
+                var userExists = await _db.Users.AnyAsync(u => u.Id == assignedUserId, cancellationToken);
 
-            if (!userExists)
-                return null;
+                if (!userExists)
+                    return null;
+            }
 
             task.Title = title;
             task.Description = description;
@@ -157,6 +167,15 @@ namespace TaskTracker.Api.Services
             _db.TaskItem.Remove(task);
             await _db.SaveChangesAsync(cancellationToken);
             return true;
+        }
+
+        public Task<bool> IsAssignedUserValidAsync(
+            int? userId,
+            CancellationToken cancellationToken)
+        {
+            return userId is null
+                ? Task.FromResult(true)
+                : _db.Users.AnyAsync(u => u.Id == userId.Value, cancellationToken);
         }
     }
 }

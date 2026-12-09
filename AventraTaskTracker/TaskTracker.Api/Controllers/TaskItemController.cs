@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TaskTracker.Api.Services;
 using TaskTracker.Domain.Entities;
+using TaskTracker.Api.Contracts;
+using FluentValidation;
 
 namespace TaskTracker.Api.Controllers
 {
@@ -13,14 +15,14 @@ namespace TaskTracker.Api.Controllers
     {
         private readonly ILogger<TaskItemController> _logger;
         private readonly ITaskItemService _taskItem;
+        private readonly IValidator<CreateUpdateTaskItemRequest> _requestValidator;
 
-        public record CreateUpdateTaskItemRequest(string Title, string? Description, int? AssignedUserId);
-        public record UpdateTaskStatusRequest(TaskItemStatus Status);
-
-        public TaskItemController(ILogger<TaskItemController> logger, ITaskItemService taskItem)
+        public TaskItemController(ILogger<TaskItemController> logger, ITaskItemService taskItem,
+            IValidator<CreateUpdateTaskItemRequest> requestValidator)
         {
             _logger = logger;
             _taskItem = taskItem;
+            _requestValidator = requestValidator;
         }
 
         [HttpGet(Name = "GetTaskItems")]
@@ -47,6 +49,28 @@ namespace TaskTracker.Api.Controllers
             CreateUpdateTaskItemRequest request,
             CancellationToken cancellationToken)
         {
+            var validation = await _requestValidator.ValidateAsync(request, cancellationToken);
+
+            if (!validation.IsValid)
+            {
+                var errors = validation.Errors
+                    .GroupBy(error => error.PropertyName)
+                    .ToDictionary(
+                        group => group.Key,
+                        group => group.Select(error => error.ErrorMessage).ToArray());
+
+                return BadRequest(new ValidationProblemDetails(errors));
+            }
+
+            if (!await _taskItem.IsAssignedUserValidAsync(
+                request.AssignedUserId, cancellationToken))
+            {
+                return BadRequest(new
+                {
+                    message = $"User {request.AssignedUserId} does not exist."
+                });
+            }
+
             var task = await _taskItem.CreateAsync(
                 projectId,
                 request.Title,
@@ -69,6 +93,28 @@ namespace TaskTracker.Api.Controllers
             CreateUpdateTaskItemRequest request,
             CancellationToken cancellationToken)
         {
+            var validation = await _requestValidator.ValidateAsync(request, cancellationToken);
+
+            if (!validation.IsValid)
+            {
+                var errors = validation.Errors
+                    .GroupBy(error => error.PropertyName)
+                    .ToDictionary(
+                        group => group.Key,
+                        group => group.Select(error => error.ErrorMessage).ToArray());
+
+                return BadRequest(new ValidationProblemDetails(errors));
+            }
+
+            if (!await _taskItem.IsAssignedUserValidAsync(
+                request.AssignedUserId, cancellationToken))
+            {
+                return BadRequest(new
+                {
+                    message = $"User {request.AssignedUserId} does not exist."
+                });
+            }
+
             var task = await _taskItem.UpdateAsync(
                 id,
                 request.Title,

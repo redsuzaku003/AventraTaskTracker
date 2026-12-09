@@ -1,6 +1,8 @@
 using Azure.Core;
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TaskTracker.Api.Contracts;
 using TaskTracker.Api.Services;
 using TaskTracker.Domain.Entities;
 
@@ -13,13 +15,14 @@ namespace TaskTracker.Api.Controllers
     {
         private readonly ILogger<ProjectController> _logger;
         private readonly IProjectService _project;
+        private readonly IValidator<CreateUpdateProjectRequest> _requestValidator;
 
-        public record CreateUpdateProjectRequest(string Name, string? Description);
-
-        public ProjectController(ILogger<ProjectController> logger, IProjectService projects)
+        public ProjectController(ILogger<ProjectController> logger, IProjectService projects,
+            IValidator<CreateUpdateProjectRequest> requestValidator)
         {
             _logger = logger;
             _project = projects;
+            _requestValidator = requestValidator;
         }
 
         [HttpGet(Name = "GetProjects")]
@@ -41,6 +44,19 @@ namespace TaskTracker.Api.Controllers
             CreateUpdateProjectRequest request,
             CancellationToken cancellationToken)
         {
+            var validation = await _requestValidator.ValidateAsync(request, cancellationToken);
+
+            if (!validation.IsValid)
+            {
+                var errors = validation.Errors
+                    .GroupBy(error => error.PropertyName)
+                    .ToDictionary(
+                        group => group.Key,
+                        group => group.Select(error => error.ErrorMessage).ToArray());
+
+                return BadRequest(new ValidationProblemDetails(errors));
+            }
+
             var project = await _project.CreateAsync(
                 request.Name,
                 request.Description,
@@ -55,6 +71,19 @@ namespace TaskTracker.Api.Controllers
             CreateUpdateProjectRequest request,
             CancellationToken cancellationToken)
         {
+            var validation = await _requestValidator.ValidateAsync(request, cancellationToken);
+
+            if (!validation.IsValid)
+            {
+                var errors = validation.Errors
+                    .GroupBy(error => error.PropertyName)
+                    .ToDictionary(
+                        group => group.Key,
+                        group => group.Select(error => error.ErrorMessage).ToArray());
+
+                return BadRequest(new ValidationProblemDetails(errors));
+            }
+
             var project = await _project.UpdateAsync(
                 id, request.Name, request.Description, cancellationToken);
 

@@ -1,3 +1,4 @@
+using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -6,8 +7,11 @@ using Microsoft.OpenApi.Models;
 using System.Security.Claims;
 using System.Text;
 using TaskTracker.Api.Services;
+using TaskTracker.Api.Validators;
 using TaskTracker.Infrastructure.Data;
 using TaskTracker.Infrastructure.Identity;
+using FluentValidation;
+using TaskTracker.Api.Validators;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -79,6 +83,10 @@ builder.Services.AddAuthorization();
 // AW: Register services
 builder.Services.AddScoped<IProjectService, ProjectService>();
 builder.Services.AddScoped<ITaskItemService, TaskItemService>();
+
+// AW: Register validators
+builder.Services.AddValidatorsFromAssemblyContaining<CreateUpdateTaskItemRequestValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<CreateUpdateProjectRequestValidator>();
 
 var app = builder.Build();
 
