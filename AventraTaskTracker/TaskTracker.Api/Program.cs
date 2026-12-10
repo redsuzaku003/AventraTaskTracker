@@ -8,10 +8,10 @@ using System.Security.Claims;
 using System.Text;
 using TaskTracker.Api.Services;
 using TaskTracker.Api.Validators;
+using TaskTracker.Domain.Notifications;
 using TaskTracker.Infrastructure.Data;
 using TaskTracker.Infrastructure.Identity;
-using FluentValidation;
-using TaskTracker.Api.Validators;
+using TaskTracker.Infrastructure.Notifications;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -87,6 +87,9 @@ builder.Services.AddScoped<ITaskItemService, TaskItemService>();
 // AW: Register validators
 builder.Services.AddValidatorsFromAssemblyContaining<CreateUpdateTaskItemRequestValidator>();
 builder.Services.AddValidatorsFromAssemblyContaining<CreateUpdateProjectRequestValidator>();
+
+// AW: Register notification publisher
+builder.Services.AddScoped<INotificationPublisher, LoggingNotificationPublisher>();
 
 var app = builder.Build();
 

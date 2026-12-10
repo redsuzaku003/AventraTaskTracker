@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using TaskTracker.Domain.Entities;
+using TaskTracker.Domain.Notifications;
 using TaskTracker.Infrastructure.Data;
 
 namespace TaskTracker.Api.Services
@@ -46,10 +47,12 @@ namespace TaskTracker.Api.Services
     public class TaskItemService : ITaskItemService
     {
         private readonly AppDbContext _db;
+        private readonly INotificationPublisher _notificationPublisher;
 
-        public TaskItemService(AppDbContext db)
+        public TaskItemService(AppDbContext db, INotificationPublisher notificationPublisher)
         {
             _db = db;
+            _notificationPublisher = notificationPublisher;
         }
 
         public async Task<IReadOnlyList<TaskItem>> GetAllAsync(
@@ -108,6 +111,9 @@ namespace TaskTracker.Api.Services
             _db.TaskItem.Add(task);
             await _db.SaveChangesAsync(cancellationToken);
 
+            // AW: mock notification
+            await _notificationPublisher.TaskCreatedAsync(task.Id, projectId, title, cancellationToken);
+
             return task;
         }
 
@@ -156,6 +162,10 @@ namespace TaskTracker.Api.Services
             task.UpdatedAtUtc = DateTime.UtcNow;
 
             await _db.SaveChangesAsync(cancellationToken);
+
+            // AW: mock notification
+            await _notificationPublisher.TaskStatusChangedAsync(task.Id, status, cancellationToken);
+
             return task;
         }
 
