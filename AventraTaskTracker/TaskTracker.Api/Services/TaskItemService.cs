@@ -31,6 +31,11 @@ namespace TaskTracker.Api.Services
             TaskItemStatus status,
             CancellationToken cancellationToken);
 
+        Task<TaskItem?> AssignUserAsync(
+            int id,
+            int assignedUserId,
+            CancellationToken cancellationToken);
+
         Task<bool> DeleteAsync(int id, CancellationToken cancellationToken);
 
         Task<bool> IsAssignedUserValidAsync(
@@ -148,6 +153,24 @@ namespace TaskTracker.Api.Services
                 return null;
 
             task.Status = status;
+            task.UpdatedAtUtc = DateTime.UtcNow;
+
+            await _db.SaveChangesAsync(cancellationToken);
+            return task;
+        }
+
+        public async Task<TaskItem?> AssignUserAsync(
+           int id,
+           int assignedUserId,
+           CancellationToken cancellationToken)
+        {
+            var task = await _db.TaskItem
+                .FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+
+            if (task is null)
+                return null;
+
+            task.AssignedUserId = assignedUserId;
             task.UpdatedAtUtc = DateTime.UtcNow;
 
             await _db.SaveChangesAsync(cancellationToken);

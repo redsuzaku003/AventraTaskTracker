@@ -1,0 +1,6 @@
+﻿.task-actions {
+    min-width: 190px;
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+}

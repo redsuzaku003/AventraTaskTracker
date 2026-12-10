@@ -20,4 +20,15 @@ namespace TaskTracker.Api.Validators
                 .When(x => x.AssignedUserId.HasValue);
         }
     }
+
+    public sealed class AssignUserRequestValidator
+    : AbstractValidator<AssignUserRequest>
+    {
+        public AssignUserRequestValidator()
+        {
+            RuleFor(x => x.AssignedUserId)
+                .NotEmpty()
+                .GreaterThan(0);
+        }
+    }
 }

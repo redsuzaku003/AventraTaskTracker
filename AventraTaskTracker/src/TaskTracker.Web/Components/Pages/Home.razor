@@ -1,7 +1,285 @@
 ﻿@page "/home"
+@using System.ComponentModel.DataAnnotations
+@using System.Net
+@using TaskTracker.Web.Services
+@inject ProjectApiService Projects
+@inject AuthService Auth
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Projects</PageTitle>
 
-<h1>Hello, world!</h1>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Projects</h1>
+    <button class="btn btn-primary" @onclick="ShowCreateForm">Create new project</button>
+</div>
 
-Welcome to your new app.
+@if (_loading)
+{
+    <p>Loading projects...</p>
+}
+else if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@_error</div>
+}
+else if (_projects.Count == 0)
+{
+    <p>No projects yet. Create one to get started.</p>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var project in _projects)
+        {
+            <div class="col-md-6 col-lg-4" @key="project.Id">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <h2 class="h5 card-title">@project.Name</h2>
+
+                            <details>
+                                <summary class="btn btn-sm btn-outline-secondary">Actions</summary>
+                                <div class="d-flex flex-column gap-2 mt-2">
+                                    <a class="btn btn-sm btn-outline-secondary"
+                                       href="@($"/projects/{project.Id}/tasks")">
+                                        View Tasks
+                                    </a>
+                                    <button class="btn btn-sm btn-outline-primary"
+                                            @onclick="() => ShowEditForm(project)">
+                                        Update
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger"
+                                            @onclick="() => DeleteProjectAsync(project)">
+                                        Delete
+                                    </button>
+                                </div>
+                            </details>
+                        </div>
+
+                        <p class="card-text">
+                            @(string.IsNullOrWhiteSpace(project.Description)
+                                ? "No description"
+                                : project.Description)
+                        </p>
+                    </div>                                                          
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@if (_showCreateForm)
+{
+    <div class="modal-backdrop fade show"></div>
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <EditForm Model="_form" OnValidSubmit="SaveProjectAsync">
+                    <DataAnnotationsValidator />
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5">
+                            @(_isEditing ? "Update project" : "Create project")
+                        </h2>
+                        <button type="button" class="btn-close"
+                                aria-label="Close" @onclick="HideCreateForm"></button>
+                    </div>
+
+                    <div class="modal-body">
+                        <ValidationSummary />
+                        @if (_createError is not null)
+                        {
+                            <div class="alert alert-danger" role="alert">@_createError</div>
+                        }
+
+                        <div class="mb-3">
+                            <label class="form-label" for="project-name">Name</label>
+                            <InputText id="project-name" class="form-control"
+                                       @bind-Value="_form.Name" />
+                            <ValidationMessage For="@(() => _form.Name)" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="project-description">Description</label>
+                            <InputTextArea id="project-description" class="form-control"
+                                           @bind-Value="_form.Description" />
+                            <ValidationMessage For="@(() => _form.Description)" />
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary"
+                                @onclick="HideCreateForm" disabled="@_saving">Cancel</button>
+                        <button type="submit" class="btn btn-primary" disabled="@_saving">
+                            @(_saving ? "Saving..." : _isEditing ? "Save changes" : "Create")
+                        </button>   
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<ProjectDto> _projects = [];
+    private readonly ProjectForm _form = new();
+    private bool _loading = true;
+    private bool _saving;
+    private bool _showCreateForm;
+    private string? _error;
+    private string? _createError;
+    private bool _isEditing;
+    private int? _editingProjectId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Auth.IsLoggedIn)
+        {
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        try
+        {
+            _projects = (await Projects.GetAllAsync()).ToList();
+        }
+        catch (HttpRequestException ex)
+        {
+            HandleApiError(ex, isCreateError: false);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+   private void ShowCreateForm()
+    {
+        _isEditing = false;
+        _editingProjectId = null;
+        _form.Name = "";
+        _form.Description = "";
+        _createError = null;
+        _showCreateForm = true;
+    }
+
+    private void HideCreateForm()
+    {
+        _showCreateForm = false;
+        _isEditing = false;
+        _editingProjectId = null;
+    }
+
+    private async Task CreateProjectAsync()
+    {
+        _saving = true;
+        _createError = null;
+
+        try
+        {
+            var created = await Projects.CreateAsync(
+                new ProjectRequest(_form.Name, _form.Description));
+
+            _projects.Add(created);
+            _showCreateForm = false;
+            _form.Name = "";
+            _form.Description = "";
+        }
+        catch (HttpRequestException ex)
+        {
+            HandleApiError(ex, isCreateError: true);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void HandleApiError(HttpRequestException exception, bool isCreateError)
+    {
+        if (exception.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            Auth.Logout();
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        if (isCreateError)
+            _createError = exception.Message;
+        else
+            _error = exception.Message;
+    }
+
+    private sealed class ProjectForm
+    {
+        [Required]
+        [StringLength(100)]
+        public string Name { get; set; } = "";
+
+        [StringLength(2000)]
+        public string? Description { get; set; }
+    }
+
+    private void ShowEditForm(ProjectDto project)
+    {
+        _isEditing = true;
+        _editingProjectId = project.Id;
+        _form.Name = project.Name;
+        _form.Description = project.Description;
+        _createError = null;
+        _showCreateForm = true;
+    }
+
+    private async Task SaveProjectAsync()
+    {
+        _saving = true;
+        _createError = null;
+
+        try
+        {
+            var request = new ProjectRequest(_form.Name, _form.Description);
+
+            if (_isEditing && _editingProjectId is int id)
+            {
+                var updated = await Projects.UpdateAsync(id, request);
+                var index = _projects.FindIndex(p => p.Id == id);
+                if (index >= 0)
+                    _projects[index] = updated;
+            }
+            else
+            {
+                _projects.Add(await Projects.CreateAsync(request));
+            }
+
+            _showCreateForm = false;
+            _isEditing = false;
+            _editingProjectId = null;
+            _form.Name = "";
+            _form.Description = "";
+        }
+        catch (HttpRequestException ex)
+        {
+            HandleApiError(ex, isCreateError: true);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task DeleteProjectAsync(ProjectDto project)
+    {
+        if (!await JS.InvokeAsync<bool>(
+                "confirm", $"Delete project '{project.Name}'?"))
+            return;
+
+        try
+        {
+            await Projects.DeleteAsync(project.Id);
+            _projects.RemoveAll(p => p.Id == project.Id);
+        }
+        catch (HttpRequestException ex)
+        {
+            HandleApiError(ex, isCreateError: false);
+        }
+    }
+}

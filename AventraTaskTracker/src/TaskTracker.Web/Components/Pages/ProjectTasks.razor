@@ -1,0 +1,463 @@
+﻿@page "/projects/{ProjectId:int}/tasks"
+@using System.Net
+@using TaskTracker.Web.Services
+@using System.ComponentModel.DataAnnotations
+@inject TaskItemApiService Tasks
+@inject AuthService Auth
+@inject NavigationManager Navigation 
+@inject IJSRuntime JS
+
+<PageTitle>Project Tasks</PageTitle>
+
+<div class="mb-3">
+    <a href="/home">&larr; Back to projects</a>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Tasks for project @ProjectId</h1>
+    <button class="btn btn-primary" @onclick="ShowCreateForm">
+        Create new task
+    </button>
+</div>
+
+@if (_loading)
+{
+    <p>Loading tasks...</p>
+}
+else if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@_error</div>
+}
+else if (_tasks.Count == 0)
+{
+    <p>This project has no tasks yet.</p>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var task in _tasks)
+        {
+            <div class="list-group-item" @key="task.Id">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <h2 class="h5 mb-1">@task.Title</h2>
+                        @if (!string.IsNullOrWhiteSpace(task.Description))
+                        {
+                            <p class="mb-1">@task.Description</p>
+                        }
+                        <small class="text-muted">
+                            Assigned to: @GetAssigneeName(task.AssignedUserId)
+                        </small>
+                    </div>
+
+                    <div class="text-end">
+                        <span class="badge @GetStatusClass(task.Status)">
+                            @GetStatusName(task.Status)
+                        </span>
+
+                        <details class="mt-2">
+                            <summary class="btn btn-sm btn-outline-secondary">Actions</summary>
+                            <div class="task-actions mt-2">
+                                <button class="btn btn-sm btn-outline-primary"
+                                        @onclick="() => ShowEditForm(task)">
+                                    Update
+                                </button>
+
+                                <button class="btn btn-sm btn-outline-primary"
+                                    @onclick="() => ShowAssignModal(task)">
+                                Assign user
+                            </button>
+
+                            <button class="btn btn-sm btn-outline-primary"
+                                    @onclick="() => ShowStatusModal(task)">
+                                Update status
+                            </button>
+
+                            <button class="btn btn-sm btn-outline-danger"
+                                        @onclick="() => DeleteTaskAsync(task)">
+                                    Delete
+                                </button>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@if (_showCreateForm)
+{
+    <div class="modal-backdrop fade show"></div>
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <EditForm Model="_createForm" OnValidSubmit="SaveTaskAsync">
+                    <DataAnnotationsValidator />
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5">
+                            @(_editingTaskId.HasValue ? "Update task" : "Create task")
+                        </h2>
+                        <button type="button" class="btn-close"
+                                aria-label="Close" @onclick="HideCreateForm"></button>
+                    </div>
+                    <div class="modal-body">
+                        <ValidationSummary />
+                        @if (_createError is not null)
+                        {
+                            <div class="alert alert-danger" role="alert">@_createError</div>
+                        }
+
+                        <div class="mb-3">
+                            <label class="form-label" for="task-title">Title</label>
+                            <InputText id="task-title" class="form-control"
+                                       @bind-Value="_createForm.Title" />
+                            <ValidationMessage For="@(() => _createForm.Title)" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="task-description">Description</label>
+                            <InputTextArea id="task-description" class="form-control"
+                                           @bind-Value="_createForm.Description" />
+                            <ValidationMessage For="@(() => _createForm.Description)" />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary"
+                                @onclick="HideCreateForm" disabled="@_saving">Cancel</button>
+                        <button type="submit" class="btn btn-primary" disabled="@_saving">
+                            @(_saving ? "Saving..." : _editingTaskId.HasValue ? "Save changes" : "Create")
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@if (_showActionModal && _actionTask is not null)
+{
+    <div class="modal-backdrop fade show"></div>
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5">
+                        @_actionTitle — @_actionTask.Title
+                    </h2>
+                    <button type="button" class="btn-close"
+                            aria-label="Close" @onclick="CloseActionModal"></button>
+                </div>
+
+                <div class="modal-body">
+                    @if (_actionError is not null)
+                    {
+                        <div class="alert alert-danger" role="alert">@_actionError</div>
+                    }
+
+                    @if (_actionMode == "assign")
+                    {
+                        <label class="form-label" for="assignee">User</label>
+                        <select id="assignee" class="form-select" @bind="_assignUserId">
+                            <option value="">Select user</option>
+                            @foreach (var user in _users)
+                            {
+                                <option value="@user.Id">@user.Name</option>
+                            }
+                        </select>
+                    }
+                    else
+                    {
+                        <label class="form-label" for="task-status">Status</label>
+                        <select id="task-status" class="form-select" @bind="_statusValue">
+                            <option value="0">To do</option>
+                            <option value="1">In progress</option>
+                            <option value="2">Completed</option>
+                        </select>
+                    }
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary"
+                            @onclick="CloseActionModal" disabled="@_saving">
+                        Cancel
+                    </button>
+                    <button type="button" class="btn btn-primary"
+                            @onclick="SaveActionAsync" disabled="@_saving">
+                        @(_saving ? "Saving..." : "Save")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int ProjectId { get; set; }
+
+    private List<TaskItemDto> _tasks = [];
+    private bool _loading = true;
+    private string? _error;
+    private readonly TaskForm _createForm = new();
+    private bool _showCreateForm;
+    private bool _saving;
+    private string? _createError;
+
+    private List<UserDto> _users = [];
+    private readonly Dictionary<int, int?> _selectedAssignees = [];
+    private int? _editingTaskId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!Auth.IsLoggedIn)
+        {
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            _tasks = (await Tasks.GetByProjectIdAsync(ProjectId)).ToList();
+            _users = (await Tasks.GetUsersAsync()).ToList();
+
+            _selectedAssignees.Clear();
+            foreach (var task in _tasks)
+                _selectedAssignees[task.Id] = task.AssignedUserId;
+        }
+        catch (HttpRequestException ex)
+        {
+            if (ex.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                Auth.Logout();
+                Navigation.NavigateTo("/login", replace: true);
+            }
+            else
+            {
+                _error = ex.Message;
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private static string GetStatusName(int status) => status switch
+    {
+        0 => "To do",
+        1 => "In progress",
+        2 => "Completed",
+        _ => "Unknown"
+    };
+
+    private static string GetStatusClass(int status) => status switch
+    {
+        0 => "text-bg-secondary",
+        1 => "text-bg-primary",
+        2 => "text-bg-success",
+        _ => "text-bg-dark"
+    };
+
+    private void ShowCreateForm()
+    {
+        _editingTaskId = null;
+        _createForm.Title = "";
+        _createForm.Description = "";
+        _createError = null;
+        _showCreateForm = true;
+    }
+
+    private void ShowEditForm(TaskItemDto task)
+    {
+        _editingTaskId = task.Id;
+        _createForm.Title = task.Title;
+        _createForm.Description = task.Description;
+        _createError = null;
+        _showCreateForm = true;
+    }
+
+    private void HideCreateForm()
+    {
+        _showCreateForm = false;
+    }
+
+    private async Task SaveTaskAsync()
+    {
+        _saving = true;
+        _createError = null;
+
+        try
+        {
+            if (_editingTaskId is int id)
+            {
+                var updated = await Tasks.UpdateAsync(
+                    id, _createForm.Title, _createForm.Description,
+                    _selectedAssignees.GetValueOrDefault(id));
+
+                ReplaceTask(updated);
+            }
+            else
+            {
+                var created = await Tasks.CreateAsync(
+                    ProjectId, _createForm.Title, _createForm.Description);
+
+                _tasks.Add(created);
+                _selectedAssignees[created.Id] = created.AssignedUserId;
+            }
+
+            _showCreateForm = false;
+            _editingTaskId = null;
+        }
+        catch (HttpRequestException ex)
+        {
+            HandleTaskApiError(ex);
+            _createError = ex.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task DeleteTaskAsync(TaskItemDto task)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"Delete '{task.Title}'?"))
+            return;
+
+        try
+        {
+            await Tasks.DeleteAsync(task.Id);
+            _tasks.RemoveAll(item => item.Id == task.Id);
+            _selectedAssignees.Remove(task.Id);
+        }
+        catch (HttpRequestException ex)
+        {
+            HandleTaskApiError(ex);
+        }
+    }
+
+    private void ReplaceTask(TaskItemDto updated)
+    {
+        var index = _tasks.FindIndex(item => item.Id == updated.Id);
+        if (index >= 0)
+            _tasks[index] = updated;
+
+        _selectedAssignees[updated.Id] = updated.AssignedUserId;
+    }
+
+    private string GetAssigneeName(int? userId)
+    {
+        if (userId is null)
+            return "Unassigned";
+
+        return _users.FirstOrDefault(user => user.Id == userId.Value)?.Name
+            ?? $"User {userId}";
+    }
+
+    private void HandleTaskApiError(HttpRequestException exception)
+    {
+        if (exception.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            Auth.Logout();
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        _error = exception.Message;
+    }
+
+    private bool _showActionModal;
+    private string _actionMode = "";
+    private string _actionTitle = "";
+    private string? _actionError;
+    private TaskItemDto? _actionTask;
+    private int? _assignUserId;
+    private int _statusValue;
+
+    private void ShowAssignModal(TaskItemDto task)
+    {
+        _actionTask = task;
+        _actionMode = "assign";
+        _actionTitle = "Assign user";
+        _assignUserId = task.AssignedUserId;
+        _actionError = null;
+        _showActionModal = true;
+    }
+
+    private void ShowStatusModal(TaskItemDto task)
+    {
+        _actionTask = task;
+        _actionMode = "status";
+        _actionTitle = "Update status";
+        _statusValue = task.Status;
+        _actionError = null;
+        _showActionModal = true;
+    }
+
+    private void CloseActionModal()
+    {
+        _showActionModal = false;
+        _actionTask = null;
+    }
+
+    private async Task SaveActionAsync()
+    {
+        if (_actionTask is null)
+            return;
+
+        _saving = true;
+        _actionError = null;
+
+        try
+        {
+            TaskItemDto updated;
+
+            if (_actionMode == "assign")
+            {
+                if (_assignUserId is not int userId)
+                {
+                    _actionError = "Select a user.";
+                    return;
+                }
+
+                updated = await Tasks.AssignUserAsync(_actionTask.Id, userId);
+            }
+            else
+            {
+                updated = await Tasks.UpdateStatusAsync(_actionTask.Id, _statusValue);
+            }
+
+            ReplaceTask(updated);
+            CloseActionModal();
+        }
+        catch (HttpRequestException ex)
+        {
+            if (ex.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                Auth.Logout();
+                Navigation.NavigateTo("/login", replace: true);
+            }
+            else
+            {
+                _actionError = ex.Message;
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed class TaskForm
+    {
+        [Required]
+        [StringLength(200)]
+        public string Title { get; set; } = "";
+
+        [StringLength(2000)]
+        public string? Description { get; set; }
+    }
+}

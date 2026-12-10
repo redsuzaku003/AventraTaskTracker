@@ -15,6 +15,8 @@ builder.Services.AddHttpClient("TaskTrackerApi", client =>
     client.BaseAddress = new Uri(apiBaseUrl));
 
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<ProjectApiService>();
+builder.Services.AddScoped<TaskItemApiService>();
 
 var app = builder.Build();
 

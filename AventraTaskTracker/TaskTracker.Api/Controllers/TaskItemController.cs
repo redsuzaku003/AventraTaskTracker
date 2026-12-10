@@ -16,13 +16,16 @@ namespace TaskTracker.Api.Controllers
         private readonly ILogger<TaskItemController> _logger;
         private readonly ITaskItemService _taskItem;
         private readonly IValidator<CreateUpdateTaskItemRequest> _requestValidator;
+        private readonly IValidator<AssignUserRequest> _assignUserRequestValidator;
 
         public TaskItemController(ILogger<TaskItemController> logger, ITaskItemService taskItem,
-            IValidator<CreateUpdateTaskItemRequest> requestValidator)
+            IValidator<CreateUpdateTaskItemRequest> requestValidator,
+            IValidator<AssignUserRequest> assignUserRequestValidator)
         {
             _logger = logger;
             _taskItem = taskItem;
             _requestValidator = requestValidator;
+            _assignUserRequestValidator = assignUserRequestValidator;
         }
 
         [HttpGet(Name = "GetTaskItems")]
@@ -136,6 +139,40 @@ namespace TaskTracker.Api.Controllers
 
             var task = await _taskItem.UpdateStatusAsync(
                 id, request.Status, cancellationToken);
+
+            return task is null ? NotFound() : Ok(task);
+        }
+
+        [HttpPatch("{id:int}/assignUser")]
+        public async Task<ActionResult<TaskItem>> AssignUser(
+            int id,
+            AssignUserRequest request,
+            CancellationToken cancellationToken)
+        {
+            var validation = await _assignUserRequestValidator.ValidateAsync(request, cancellationToken);
+
+            if (!validation.IsValid)
+            {
+                var errors = validation.Errors
+                    .GroupBy(error => error.PropertyName)
+                    .ToDictionary(
+                        group => group.Key,
+                        group => group.Select(error => error.ErrorMessage).ToArray());
+
+                return BadRequest(new ValidationProblemDetails(errors));
+            }
+
+            if (!await _taskItem.IsAssignedUserValidAsync(
+                request.AssignedUserId, cancellationToken))
+            {
+                return BadRequest(new
+                {
+                    message = $"User {request.AssignedUserId} does not exist."
+                });
+            }
+
+            var task = await _taskItem.AssignUserAsync(
+                id, request.AssignedUserId, cancellationToken);
 
             return task is null ? NotFound() : Ok(task);
         }
