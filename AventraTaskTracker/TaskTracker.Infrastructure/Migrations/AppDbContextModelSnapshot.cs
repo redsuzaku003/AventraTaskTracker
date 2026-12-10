@@ -176,6 +176,22 @@ namespace TaskTracker.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Project");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedAtUtc = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Refresh the company website.",
+                            Name = "Website Redesign"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CreatedAtUtc = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Build the companion mobile app.",
+                            Name = "Mobile App"
+                        });
                 });
 
             modelBuilder.Entity("TaskTracker.Domain.Entities.TaskItem", b =>
@@ -215,6 +231,35 @@ namespace TaskTracker.Infrastructure.Migrations
                     b.HasIndex("ProjectId");
 
                     b.ToTable("TaskItem");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedAtUtc = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Draft the main page layouts.",
+                            ProjectId = 1,
+                            Status = 0,
+                            Title = "Create wireframes"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CreatedAtUtc = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Build the approved landing page design.",
+                            ProjectId = 1,
+                            Status = 1,
+                            Title = "Implement landing page"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CreatedAtUtc = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Create the initial navigation structure.",
+                            ProjectId = 2,
+                            Status = 0,
+                            Title = "Set up app navigation"
+                        });
                 });
 
             modelBuilder.Entity("TaskTracker.Infrastructure.Identity.ApplicationUser", b =>

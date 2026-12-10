@@ -93,6 +93,43 @@ builder.Services.AddScoped<INotificationPublisher, LoggingNotificationPublisher>
 
 var app = builder.Build();
 
+// AW: Seed user
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+
+    var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+    var userManager = scope.ServiceProvider
+        .GetRequiredService<UserManager<ApplicationUser>>();
+
+    var userName = configuration["SeedUser:UserName"]
+        ?? throw new InvalidOperationException("SeedUser:UserName is not configured.");
+    var email = configuration["SeedUser:Email"]
+        ?? throw new InvalidOperationException("SeedUser:Email is not configured.");
+    var password = configuration["SeedUser:Password"]
+        ?? throw new InvalidOperationException("SeedUser:Password is not configured.");
+
+    var user = await userManager.FindByNameAsync(userName);
+
+    if (user is null)
+    {
+        user = new ApplicationUser
+        {
+            UserName = userName,
+            Email = email,
+            DisplayName = configuration["SeedUser:DisplayName"]
+        };
+
+        var result = await userManager.CreateAsync(user, password);
+
+        if (!result.Succeeded)
+        {
+            var errors = string.Join("; ", result.Errors.Select(error => error.Description));
+            throw new InvalidOperationException($"Could not seed development user: {errors}");
+        }
+    }
+}
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
