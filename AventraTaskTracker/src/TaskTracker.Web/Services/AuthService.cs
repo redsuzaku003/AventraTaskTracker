@@ -63,5 +63,33 @@ public sealed class AuthService(
         IsInitialized = true;
     }
 
+    public async Task<string?> RegisterAsync(
+    string userName,
+    string email,
+    string password,
+    string? displayName,
+    CancellationToken cancellationToken = default)
+    {
+        using var response = await _client.PostAsJsonAsync(
+            "api/auth/register",
+            new
+            {
+                UserName = userName,
+                Email = email,
+                Password = password,
+                DisplayName = displayName
+            },
+            cancellationToken);
+
+        if (response.IsSuccessStatusCode)
+            return null;
+
+        var details = await response.Content.ReadAsStringAsync(cancellationToken);
+
+        return string.IsNullOrWhiteSpace(details)
+            ? $"Registration failed ({(int)response.StatusCode})."
+            : details;
+    }
+
     private sealed record LoginResponse(string AccessToken);
 }

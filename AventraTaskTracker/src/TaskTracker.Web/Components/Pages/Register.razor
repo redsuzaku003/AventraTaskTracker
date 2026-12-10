@@ -1,0 +1,108 @@
+﻿@page "/register"
+@layout TaskTracker.Web.Components.Layout.LoginLayout
+@using System.ComponentModel.DataAnnotations
+@using TaskTracker.Web.Services
+@inject AuthService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Register</PageTitle>
+
+<h1>Create account</h1>
+@if (!_registered) { 
+    <EditForm Model="_model" OnValidSubmit="RegisterAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label for="username" class="form-label">Username</label>
+            <InputText id="username" class="form-control"
+                       @bind-Value="_model.UserName" autocomplete="username" />
+        </div>
+
+        <div class="mb-3">
+            <label for="email" class="form-label">Email</label>
+            <InputText id="email" type="email" class="form-control"
+                       @bind-Value="_model.Email" autocomplete="email" />
+        </div>
+
+        <div class="mb-3">
+            <label for="display-name" class="form-label">Display name</label>
+            <InputText id="display-name" class="form-control"
+                       @bind-Value="_model.DisplayName" autocomplete="name" />
+        </div>
+
+        <div class="mb-3">
+            <label for="password" class="form-label">Password</label>
+            <InputText id="password" type="password" class="form-control"
+                       @bind-Value="_model.Password" autocomplete="new-password" />
+        </div>
+
+        <button class="btn btn-primary" type="submit" disabled="@_submitting">
+            @(_submitting ? "Creating account..." : "Register")
+        </button>
+    </EditForm>
+}
+
+@if (_registered)
+{
+    <div class="alert alert-success" role="status">
+        Account created successfully. Please log in to continue.
+    </div>
+    <a class="btn btn-primary" href="/login">Go to login</a>
+}
+<p class="mt-3"><a href="/login">Already have an account? Log in</a></p>
+
+@if (_error is not null)
+{
+    <p class="text-danger mt-3" role="alert">@_error</p>
+}
+
+@code {
+    private readonly RegisterModel _model = new();
+    private bool _submitting;
+    private string? _error;
+    private bool _registered;
+
+    private async Task RegisterAsync()
+    {
+        _submitting = true;
+        _error = null;
+
+        try
+        {
+            _error = await Auth.RegisterAsync(
+                _model.UserName,
+                _model.Email,
+                _model.Password,
+                _model.DisplayName);
+
+            _registered = _error is null;
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Could not reach the API. Check that it is running and ApiBaseUrl is correct.";
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private sealed class RegisterModel
+    {
+        [Required]
+        [StringLength(256, MinimumLength = 3)]
+        public string UserName { get; set; } = "";
+
+        [Required]
+        [EmailAddress]
+        public string Email { get; set; } = "";
+
+        [StringLength(100)]
+        public string? DisplayName { get; set; }
+
+        [Required]
+        [MinLength(8)]
+        public string Password { get; set; } = "";
+    }
+}
