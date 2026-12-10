@@ -1,5 +1,6 @@
 using TaskTracker.Web.Components;
 using TaskTracker.Web.Services;
+using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +18,8 @@ builder.Services.AddHttpClient("TaskTrackerApi", client =>
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ProjectApiService>();
 builder.Services.AddScoped<TaskItemApiService>();
+
+builder.Services.AddScoped<ProtectedSessionStorage>();
 
 var app = builder.Build();
 

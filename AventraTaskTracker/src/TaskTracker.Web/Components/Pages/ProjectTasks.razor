@@ -231,7 +231,7 @@ else
         {
             if (ex.StatusCode == HttpStatusCode.Unauthorized)
             {
-                Auth.Logout();
+                await Auth.LogoutAsync();
                 Navigation.NavigateTo("/login", replace: true);
             }
             else
@@ -357,11 +357,11 @@ else
             ?? $"User {userId}";
     }
 
-    private void HandleTaskApiError(HttpRequestException exception)
+    private async Task HandleTaskApiError(HttpRequestException exception)
     {
         if (exception.StatusCode == HttpStatusCode.Unauthorized)
         {
-            Auth.Logout();
+            await Auth.LogoutAsync();
             Navigation.NavigateTo("/login", replace: true);
             return;
         }
@@ -437,7 +437,7 @@ else
         {
             if (ex.StatusCode == HttpStatusCode.Unauthorized)
             {
-                Auth.Logout();
+                await Auth.LogoutAsync();
                 Navigation.NavigateTo("/login", replace: true);
             }
             else

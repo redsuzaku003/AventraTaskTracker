@@ -194,11 +194,11 @@ else
         }
     }
 
-    private void HandleApiError(HttpRequestException exception, bool isCreateError)
+    private async Task HandleApiError(HttpRequestException exception, bool isCreateError)
     {
         if (exception.StatusCode == HttpStatusCode.Unauthorized)
         {
-            Auth.Logout();
+            await Auth.LogoutAsync();
             Navigation.NavigateTo("/login", replace: true);
             return;
         }

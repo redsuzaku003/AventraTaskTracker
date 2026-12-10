@@ -2,7 +2,11 @@
 @inject TaskTracker.Web.Services.AuthService Auth
 @inject NavigationManager Navigation
 
-@if (Auth.IsLoggedIn)
+@if (!Auth.IsInitialized)
+{
+    <p>Restoring session...</p>
+}
+else if (Auth.IsLoggedIn)
 {
     <div class="page">
         <div class="sidebar">
@@ -12,22 +16,13 @@
         <main>
             <div class="top-row px-4">
                 <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-                @if (Auth.IsLoggedIn)
-                {
-                    <button class="btn btn-link" @onclick="Logout">Log out</button>
-                }
+                <button class="btn btn-link" @onclick="LogoutAsync">Log out</button>
             </div>
 
             <article class="content px-4">
                 @Body
             </article>
         </main>
-    </div>
-
-    <div id="blazor-error-ui">
-        An unhandled error has occurred.
-        <a href="" class="reload">Reload</a>
-        <a class="dismiss">🗙</a>
     </div>
 }
 else
@@ -36,15 +31,22 @@ else
 }
 
 @code {
-   protected override void OnInitialized()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!firstRender)
+            return;
+
+        await Auth.InitializeAsync();
+
         if (!Auth.IsLoggedIn)
             Navigation.NavigateTo("/login", replace: true);
+
+        StateHasChanged();
     }
 
-    private void Logout()
+    private async Task LogoutAsync()
     {
-        Auth.Logout();
+        await Auth.LogoutAsync();
         Navigation.NavigateTo("/login", replace: true);
     }
 }
