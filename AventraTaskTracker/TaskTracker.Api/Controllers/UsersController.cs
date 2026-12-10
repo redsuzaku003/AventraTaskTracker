@@ -13,12 +13,14 @@ public class UsersController(UserManager<ApplicationUser> users) : ControllerBas
     public async Task<IActionResult> GetUsers(CancellationToken cancellationToken)
     {
         var usersList = await users.Users
-            .Select(user => new
-            {
-                user.Id,
-                Name = user.DisplayName ?? user.UserName!
-            })
-            .ToListAsync(cancellationToken);
+        .Select(user => new
+        {
+            user.Id,
+            user.UserName,
+            user.Email,
+            Name = user.DisplayName ?? user.UserName!
+        })
+        .ToListAsync(cancellationToken);
 
         return Ok(usersList);
     }

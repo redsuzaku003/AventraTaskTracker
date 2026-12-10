@@ -12,7 +12,11 @@ public sealed record TaskItemDto(
     int ProjectId,
     int? AssignedUserId);
 
-public sealed record UserDto(int Id, string Name);
+public sealed record UserDto(
+    int Id,
+    string Name,
+    string? UserName,
+    string? Email);
 
 public sealed class TaskItemApiService(
     IHttpClientFactory clients,

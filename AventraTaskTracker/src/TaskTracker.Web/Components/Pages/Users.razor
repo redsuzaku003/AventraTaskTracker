@@ -28,7 +28,9 @@ else
             <thead>
                 <tr>
                     <th>ID</th>
-                    <th>Name</th>
+                    <th>Display Name</th>
+                    <th>Username</th>
+                    <th>Email</th>
                 </tr>
             </thead>
             <tbody>
@@ -37,6 +39,8 @@ else
                     <tr @key="user.Id">
                         <td>@user.Id</td>
                         <td>@user.Name</td>
+                        <td>@user.UserName</td>
+                        <td>@user.Email</td>
                     </tr>
                 }
             </tbody>
