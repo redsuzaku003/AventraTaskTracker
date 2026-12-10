@@ -1,11 +1,81 @@
 ﻿@page "/users"
-@rendermode InteractiveServer
+@using System.Net
+@using TaskTracker.Web.Services
+@inject TaskItemApiService Tasks
+@inject AuthService Auth
+@inject NavigationManager Navigation
 
 <PageTitle>Users</PageTitle>
 
-<h1>User List</h1>
+<h1>Users</h1>
 
+@if (_loading)
+{
+    <p>Loading users...</p>
+}
+else if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@_error</div>
+}
+else if (_users.Count == 0)
+{
+    <p>No users found.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in _users)
+                {
+                    <tr @key="user.Id">
+                        <td>@user.Id</td>
+                        <td>@user.Name</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
 
 @code {
-    
+    private List<UserDto> _users = [];
+    private bool _loading = true;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Auth.IsLoggedIn)
+        {
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        try
+        {
+            _users = (await Tasks.GetUsersAsync()).ToList();
+        }
+        catch (HttpRequestException ex)
+        {
+            if (ex.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                await Auth.LogoutAsync();
+                Navigation.NavigateTo("/login", replace: true);
+            }
+            else
+            {
+                _error = ex.Message;
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
 }
